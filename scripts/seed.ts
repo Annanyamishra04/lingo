@@ -15,36 +15,37 @@ const courses = [
   { id: 5, title: "Japanese", imageSrc: "/jp.svg" },
 ];
 
-const content: Record<
+// 10 units, har unit ke 4 lessons (sab languages ke liye same)
+const topics = [
+  { description: "Say hello and introduce yourself", lessons: ["Hello & goodbye", "Introduce yourself", "Polite words", "Small talk"] },
+  { description: "Talk about people and family", lessons: ["Family members", "Friends", "Describe people", "Ages"] },
+  { description: "Numbers and counting", lessons: ["Numbers 1-10", "Numbers 11-100", "Telling the time", "Prices"] },
+  { description: "Food and drinks", lessons: ["Fruits", "Vegetables", "Drinks", "Breakfast"] },
+  { description: "Order at a restaurant", lessons: ["At the cafe", "Ordering a meal", "Asking for the bill", "Likes & dislikes"] },
+  { description: "Colors, shapes and clothes", lessons: ["Colors", "Clothes", "Shopping", "Sizes"] },
+  { description: "Animals and nature", lessons: ["Pets", "Wild animals", "Weather", "Seasons"] },
+  { description: "Home and daily life", lessons: ["Rooms", "Furniture", "Daily routine", "Chores"] },
+  { description: "Travel and directions", lessons: ["At the airport", "Transport", "Asking directions", "At the hotel"] },
+  { description: "Work, school and hobbies", lessons: ["Jobs", "At school", "Hobbies", "Days & months"] },
+];
+
+// har language mein 3 words: man, woman, robot
+const vocab: Record<
   number,
-  { title: string; description: string; lessons: string[] }[]
+  { prefix: string; man: string; woman: string; robot: string }
 > = {
-  1: [
-    { title: "Unit 1", description: "Saludos y presentaciones (Greetings)", lessons: ["Hola y adiós", "Me llamo...", "Por favor y gracias"] },
-    { title: "Unit 2", description: "La comida y la familia (Food & family)", lessons: ["Comida", "La familia", "Números 1-10"] },
-  ],
-  2: [
-    { title: "Unit 1", description: "Salutations (Greetings)", lessons: ["Bonjour et au revoir", "Je m'appelle...", "S'il vous plaît et merci"] },
-    { title: "Unit 2", description: "La nourriture et la famille (Food & family)", lessons: ["Nourriture", "La famille", "Les nombres 1-10"] },
-  ],
-  3: [
-    { title: "Unit 1", description: "Pozdravi (Greetings)", lessons: ["Bok i doviđenja", "Zovem se...", "Molim i hvala"] },
-    { title: "Unit 2", description: "Hrana i obitelj (Food & family)", lessons: ["Hrana", "Obitelj", "Brojevi 1-10"] },
-  ],
-  4: [
-    { title: "Unit 1", description: "Saluti (Greetings)", lessons: ["Ciao e arrivederci", "Mi chiamo...", "Per favore e grazie"] },
-    { title: "Unit 2", description: "Cibo e famiglia (Food & family)", lessons: ["Cibo", "La famiglia", "Numeri 1-10"] },
-  ],
-  5: [
-    { title: "Unit 1", description: "あいさつ (Greetings)", lessons: ["こんにちは / さようなら", "わたしは...です", "ありがとう"] },
-    { title: "Unit 2", description: "たべものとかぞく (Food & family)", lessons: ["たべもの", "かぞく", "かず 1-10"] },
-  ],
+  1: { prefix: "es", man: "el hombre", woman: "la mujer", robot: "el robot" },
+  2: { prefix: "fr", man: "l'homme", woman: "la femme", robot: "le robot" },
+  3: { prefix: "hr", man: "muškarac", woman: "žena", robot: "robot" },
+  4: { prefix: "it", man: "l'uomo", woman: "la donna", robot: "il robot" },
+  5: { prefix: "jp", man: "おとこのひと", woman: "おんなのひと", robot: "ロボット" },
 };
 
 const main = async () => {
   try {
     console.log("Seeding database");
 
+    // pehle child tables, phir parent
     await db.delete(schema.challengeProgress);
     await db.delete(schema.challengeOptions);
     await db.delete(schema.challenges);
@@ -55,56 +56,88 @@ const main = async () => {
 
     await db.insert(schema.courses).values(courses);
 
+    // units aur lessons
+    const unitRows: (typeof schema.units.$inferInsert)[] = [];
+    const lessonRows: (typeof schema.lessons.$inferInsert)[] = [];
+
     let unitId = 1;
     let lessonId = 1;
 
     for (const course of courses) {
-      const units = content[course.id];
-
-      for (let u = 0; u < units.length; u++) {
-        await db.insert(schema.units).values({
+      topics.forEach((topic, u) => {
+        unitRows.push({
           id: unitId,
           courseId: course.id,
-          title: units[u].title,
-          description: units[u].description,
+          title: `Unit ${u + 1}`,
+          description: topic.description,
           order: u + 1,
         });
 
-        const lessonRows = units[u].lessons.map((title, i) => ({
-          id: lessonId + i,
-          unitId,
-          order: i + 1,
-          title,
-        }));
+        topic.lessons.forEach((title, i) => {
+          lessonRows.push({
+            id: lessonId,
+            unitId,
+            order: i + 1,
+            title,
+          });
+          lessonId += 1;
+        });
 
-        await db.insert(schema.lessons).values(lessonRows);
-
-        lessonId += lessonRows.length;
         unitId += 1;
-      }
+      });
     }
 
-   
-    await db.insert(schema.challenges).values([
-      { id: 1, lessonId: 1, type: "SELECT", order: 1, question: 'Which one of these is "the man"?' },
-      { id: 2, lessonId: 1, type: "ASSIST", order: 2, question: '"the man"' },
-      { id: 3, lessonId: 1, type: "SELECT", order: 3, question: 'Which one of these is "the robot"?' },
-    ]);
+    await db.insert(schema.units).values(unitRows);
+    await db.insert(schema.lessons).values(lessonRows);
 
-    await db.insert(schema.challengeOptions).values([
-      // challenge 1 (SELECT)
-      { challengeId: 1, imageSrc: "/man.svg", correct: true, text: "el hombre", audioSrc: "/es_man.mp3" },
-      { challengeId: 1, imageSrc: "/woman.svg", correct: false, text: "la mujer", audioSrc: "/es_woman.mp3" },
-      { challengeId: 1, imageSrc: "/robot.svg", correct: false, text: "el robot", audioSrc: "/es_robot.mp3" },
-      // challenge 2 (ASSIST)
-      { challengeId: 2, correct: true, text: "el hombre", audioSrc: "/es_man.mp3" },
-      { challengeId: 2, correct: false, text: "la mujer", audioSrc: "/es_woman.mp3" },
-      { challengeId: 2, correct: false, text: "el robot", audioSrc: "/es_robot.mp3" },
-      // challenge 3 (SELECT)
-      { challengeId: 3, imageSrc: "/man.svg", correct: false, text: "el hombre", audioSrc: "/es_man.mp3" },
-      { challengeId: 3, imageSrc: "/woman.svg", correct: false, text: "la mujer", audioSrc: "/es_woman.mp3" },
-      { challengeId: 3, imageSrc: "/robot.svg", correct: true, text: "el robot", audioSrc: "/es_robot.mp3" },
-    ]);
+    // challenges: har language ke Unit 1, lesson 1 ke liye
+    const challengeRows: (typeof schema.challenges.$inferInsert)[] = [];
+    const optionRows: (typeof schema.challengeOptions.$inferInsert)[] = [];
+
+    const lessonsPerCourse = topics.reduce((sum, t) => sum + t.lessons.length, 0);
+    let challengeId = 1;
+
+    for (const course of courses) {
+      const firstLessonId = (course.id - 1) * lessonsPerCourse + 1;
+      const v = vocab[course.id];
+
+      const items = [
+        { type: "SELECT" as const, question: 'Which one of these is "the man"?', answer: "man" },
+        { type: "ASSIST" as const, question: '"the man"', answer: "man" },
+        { type: "SELECT" as const, question: 'Which one of these is "the robot"?', answer: "robot" },
+      ];
+
+      items.forEach((item, i) => {
+        challengeRows.push({
+          id: challengeId,
+          lessonId: firstLessonId,
+          type: item.type,
+          order: i + 1,
+          question: item.question,
+        });
+
+        const options = [
+          { key: "man", text: v.man, image: "/man.svg" },
+          { key: "woman", text: v.woman, image: "/woman.svg" },
+          { key: "robot", text: v.robot, image: "/robot.svg" },
+        ];
+
+        options.forEach((opt) => {
+          optionRows.push({
+            challengeId,
+            text: opt.text,
+            correct: opt.key === item.answer,
+            imageSrc: item.type === "SELECT" ? opt.image : null,
+            audioSrc: `/${v.prefix}_${opt.key}.mp3`,
+          });
+        });
+
+        challengeId += 1;
+      });
+    }
+
+    await db.insert(schema.challenges).values(challengeRows);
+    await db.insert(schema.challengeOptions).values(optionRows);
 
     console.log("Seeding finished");
   } catch (error) {
