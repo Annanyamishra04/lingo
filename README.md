@@ -1,7 +1,7 @@
 # 🦎 Lingo
 
 A language-learning web app inspired by Duolingo. Pick a course, work through units and lessons, and answer interactive challenges with images and audio.
-
+---
 
 ## ✨ Features
 
@@ -148,9 +148,6 @@ Plus `user_progress` (active course, hearts, points) and `challenge_progress` (c
 - **`.env` changes not applied:** stop and restart `npm run dev`.
 
 ---
-
-
-
 ## 📄 License
 
 For learning purposes. Add a license here if you plan to share or reuse the code.
