@@ -52,7 +52,7 @@ A language-learning web app inspired by Duolingo. Pick a course, work through un
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/<your-username>/lingo.git
+git clone https://github.com/Annanyamishra04/lingo.git
 cd lingo
 npm install
 ```
